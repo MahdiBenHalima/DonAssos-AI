@@ -3,6 +3,8 @@
 
 **AI Engineering · Recommendation Systems · Natural Language Processing**
 
+[![AI tests](https://github.com/MahdiBenHalima/DonAssos-AI/actions/workflows/ai-tests.yml/badge.svg)](https://github.com/MahdiBenHalima/DonAssos-AI/actions/workflows/ai-tests.yml)
+
 DonAssos is a donation platform designed to connect donors with associations and fundraising campaigns. During my internship at **IT-BAFA**, I developed the AI components supporting **personalized campaign discovery** and **multilingual accessibility**.
 
 This repository presents the actual recommendation and translation modules derived from that work, with limited integration adaptations and documented compatibility fixes.
@@ -89,13 +91,45 @@ The translation module uses sequence-to-sequence pretrained models and selects C
 
 ## 2. My technical contributions
 
-- Implemented a **hybrid recommendation pipeline** combining semantic content, collaborative behavior and popularity signals.
+- Implemented a **hybrid recommendation pipeline** combining lexical content similarity, collaborative behavior and popularity signals.
 - Built user–item interaction representations using **SciPy sparse matrices** and weighted event histories.
 - Incorporated **time-decay weighting** and an **MMR reranker** to balance relevance with diversity.
 - Integrated a **neural text translation module** based on pretrained Hugging Face sequence-to-sequence models.
 - Exposed the AI modules through focused **FastAPI endpoints** backed by the actual project's MongoDB collection schema.
 
-## 3. Source code structure
+## 3. Recommendation algorithms and ranking design
+
+### Content-based personalization
+
+TF-IDF converts approved campaign titles, descriptions and tags into sparse lexical vectors. A user profile is formed by aggregating vectors of previously interacted campaigns with event-dependent and time-decayed weights. Candidate relevance is calculated using cosine similarity. This is lexical similarity, not a neural semantic embedding model.
+
+### Behavioral and collaborative signals
+
+The user-based collaborative filtering module builds a sparse user–item representation and uses related users' interactions to estimate candidate relevance. Popularity is computed from donation and qualifying view events. Views shorter than five seconds are excluded from the profile and popularity calculations.
+
+```text
+event_weight = base_weight × exp(-lambda × elapsed_days)
+profile      = weighted mean of interacted campaign vectors
+```
+
+Collaborative and popularity scores are normalized by their positive candidate maxima before hybrid scoring. Approved campaigns can be filtered by language, and previously seen campaigns can be excluded. Empty candidate sets return an empty list.
+
+### Diversity-aware recommendation
+
+The greedy MMR step balances normalized hybrid relevance against maximum cosine similarity to already selected campaigns:
+
+```text
+MMR(i) = lambda × relevance(i)
+         - (1 - lambda) × max_similarity(i, selected)
+```
+
+The implementation selects one candidate per iteration and returns the ordered Top-N list. This reduces redundancy by design; diversity gains have not been measured on production data.
+
+### Neural machine translation
+
+The translation module uses pretrained sequence-to-sequence models rather than training a translation model from scratch. Tokenization and neural inference are performed for the requested supported language pair. The repository does not claim that every checkpoint or language direction has been independently benchmarked.
+
+## 4. Source code structure
 
 ```text
 DonAssos-AI/
@@ -120,7 +154,7 @@ DonAssos-AI/
 
 The core recommendation components are taken from the original project's `Stage_DonAssos/recon/` directory. The translation inference originates from `Stage_DonAssos/routes/i18n_router.py`. Some integration and numerical-compatibility changes are documented below.
 
-## 4. Running the project
+## 5. Running the project
 
 **Requirements:** Python 3.10+; an authorized MongoDB instance with `campaigns` and `events` collections for recommendation requests; internet access and model downloads for first-time translation inference.
 
@@ -188,7 +222,7 @@ python -m examples.live_recommendations YOUR_EXISTING_USER_ID
 
 The earlier example with simulated collaborative interactions and manually assigned popularity values was removed. The live example invokes `/reco/recommendations`; it does not simulate ranking.
 
-## 5. Implementation notes
+## 6. Implementation notes
 
 The repository preserves the core project approach, with a small number of fixes for reproducibility and library compatibility:
 
@@ -200,7 +234,19 @@ The repository preserves the core project approach, with a small number of fixes
 
 **Current verification status:** The implementation has been compared with the original private source repository. The new integration test is designed to check the real engine with a disposable MongoDB instance in CI. Its pass status must be checked in GitHub Actions; it does not constitute validation against production donor records. Hugging Face translation model checkpoints also require separate runtime validation. No recommendation accuracy, latency or translation quality metric is asserted without measurement.
 
-## 6. Scope and responsible use
+## 7. Evaluation methodology and limitations
+
+| Evaluation dimension | Appropriate metric | Public verification |
+| --- | --- | --- |
+| Ranking relevance | Recall@K, NDCG@K, MAP | Requires authorized interaction holdout |
+| Recommendation diversity | Intra-list diversity, catalog coverage | MMR behavior tested; no production benchmark |
+| Cold start | Performance for new users and campaigns | Requires a dedicated evaluation cohort |
+| Translation | chrF, BLEU and human review | No measured translation quality published |
+| Service quality | Latency and error rates under load | Not benchmarked |
+
+A meaningful recommendation evaluation would use chronological interaction splits, fit indexes on permitted historical data only, and compare the hybrid ranker against content-only, collaborative-only and popularity baselines. The integration tests validate software behavior with controlled fixtures, not these empirical metrics.
+
+## 8. Scope and responsible use
 
 This is an **AI engineering portfolio repository**. It does not include the Flutter application, authentication implementation, payments or the full business backend. There are no real donor records or database credentials provided.
 
