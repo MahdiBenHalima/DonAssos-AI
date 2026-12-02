@@ -134,12 +134,12 @@ The translation module uses pretrained sequence-to-sequence models rather than t
 ```text
 DonAssos-AI/
 ├── recommendation/
-│   ├── content.py        # TF-IDF indexing and content similarity
-│   ├── cf.py             # User-based collaborative filtering
+│   ├── content_similarity.py        # TF-IDF indexing and content similarity
+│   ├── collaborative_filtering.py             # User-based collaborative filtering
 │   ├── signals.py        # User profiles and popularity signals
 │   ├── schemas.py        # Interaction types and ranking weights
 │   ├── utils.py          # Recency decay, normalization and MMR
-│   ├── reco.py           # End-to-end hybrid ranking logic
+│   ├── recommendation_router.py           # End-to-end hybrid ranking logic
 │   └── database.py       # AI-only MongoDB collection adapter
 ├── translation/
 │   └── i18n_router.py    # Neural translation inference

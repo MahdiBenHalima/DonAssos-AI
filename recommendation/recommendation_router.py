@@ -5,9 +5,9 @@ import numpy as np
 from .database import campaigns_collection, events_collection
 
 from .schemas import EventIn, ALPHA, BETA, GAMMA
-from .content import ContentIndex
+from .content_similarity import ContentIndex
 from .signals import user_profile_from_events, popularity_scores
-from .cf import CFUserBased
+from .collaborative_filtering import CFUserBased
 from .utils import mmr_rerank, now_utc
 
 router = APIRouter(prefix="/reco", tags=["reco"])

@@ -15,7 +15,7 @@ pytestmark = pytest.mark.asyncio
 def ai_modules(monkeypatch):
     """Bind the real pipeline to a separate, randomly named test database."""
     import motor.motor_asyncio
-    from recommendation import reco
+    from recommendation import recommendation_router as reco
 
     uri = os.environ.get("MONGODB_URI")
     if not uri:
