@@ -127,7 +127,7 @@ The implementation selects one candidate per iteration and returns the ordered T
 
 ### Neural machine translation
 
-The translation module uses pretrained sequence-to-sequence models rather than training a translation model from scratch. Tokenization and neural inference are performed for the requested supported language pair. The repository does not claim that every checkpoint or language direction has been independently benchmarked.
+The translation module uses pretrained sequence-to-sequence models rather than training a translation model from scratch. The AI-only localization module also reuses existing translated fields, detects the source field language, caches successful translations by text and direction, and pretranslates campaign titles and descriptions into FR/EN/AR. The cache is bounded and process-local. Run `python -m examples.pretranslate_campaign` for real model inference on fictional text; checkpoint availability still applies. Tokenization and neural inference are performed for the requested supported language pair. The repository does not claim that every checkpoint or language direction has been independently benchmarked.
 
 ## 4. Source code structure
 
@@ -142,7 +142,8 @@ DonAssos-AI/
 │   ├── recommendation_router.py           # End-to-end hybrid ranking logic
 │   └── database.py       # AI-only MongoDB collection adapter
 ├── translation/
-│   └── i18n_router.py    # Neural translation inference
+│   ├── i18n_router.py    # Neural translation inference
+│   └── localization.py  # Cached campaign text localization and pretranslation
 ├── tests/
 │   ├── test_ranking.py   # Ranking utility tests
 │   └── test_mongodb_integration.py # Actual engine against temporary MongoDB
@@ -152,7 +153,7 @@ DonAssos-AI/
 └── README.md
 ```
 
-The core recommendation components are taken from the original project's `Stage_DonAssos/recon/` directory. The translation inference originates from `Stage_DonAssos/routes/i18n_router.py`. Some integration and numerical-compatibility changes are documented below.
+The core recommendation components originate from the original AI recommendation package. Neural inference originates from the original multilingual translation route. The localization module extracts the original translation caching, pretranslation and language-field selection patterns, with no business CRUD or donor data. Some integration and numerical-compatibility changes are documented below.
 
 ## 5. Running the project
 
@@ -204,7 +205,7 @@ Example translation request:
 pytest -q
 ```
 
-The unit tests cover MMR ranking, sparse-matrix normalization and time-decay. The **MongoDB integration test exercises the real recommendation modules**, using an isolated temporary database with explicitly controlled fixtures. No scoring algorithm is reimplemented inside the test.
+The unit tests cover MMR ranking, sparse-matrix normalization, time-decay, multilingual field selection and translation cache behavior. Localization tests mock inference and do not measure translation quality. The **MongoDB integration test exercises the real recommendation modules**, using an isolated temporary database with explicitly controlled fixtures. No scoring algorithm is reimplemented inside the test.
 
 Run the integration test with `MONGODB_URI` pointing to an accessible **disposable** MongoDB server:
 

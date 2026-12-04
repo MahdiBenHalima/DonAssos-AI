@@ -40,10 +40,13 @@ def load_pipeline(src: str, tgt: str):
     except Exception as e:
         raise HTTPException(400, detail=f"Impossible de charger {name}: {e}")
     mdl.to(DEVICE)
+    mdl.eval()
     return tok, mdl
 
 @torch.inference_mode()
 def translate_text(text: str, src: str, tgt: str) -> str:
+    if src == tgt or not text.strip():
+        return text
     tok, mdl = load_pipeline(src, tgt)
     enc = tok(text, return_tensors="pt", truncation=True)
     enc = {k: v.to(DEVICE) for k, v in enc.items()}
